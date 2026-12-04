@@ -1,0 +1,163 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Schema Markup Compressor & Validator</title>
+<style>
+:root{--teal:#35858e;--ink:#172b30;--muted:#66777b;--line:#dce6e7;--bg:#f5f8f8;--good:#16845b;--bad:#c0392b;--warn:#a66a13}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.55 Arial,Helvetica,sans-serif}
+header{background:#fff;border-bottom:1px solid var(--line)}.wrap{width:min(1120px,92%);margin:auto}
+.top{padding:25px 0}.brand{font-weight:800;color:var(--teal);font-size:14px;letter-spacing:.08em;text-transform:uppercase}
+h1{font-size:clamp(25px,4vw,36px);line-height:1.2;margin:8px 0}.sub{color:var(--muted);max-width:720px;margin:0}
+main{padding:28px 0 55px}.workspace{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(300px,1fr);gap:18px;align-items:start}.left-col,.right-col{min-width:0}.right-col{position:sticky;top:18px}.panel{background:#fff;border:1px solid var(--line);border-radius:12px;padding:20px;margin-bottom:18px;box-shadow:0 3px 14px #19383b08}
+label{font-weight:700;display:block;margin-bottom:9px}textarea{width:100%;min-height:300px;resize:vertical;border:1px solid #cbd9da;border-radius:8px;padding:14px;font:13px/1.6 Consolas,monospace;color:#183237;background:#fbfdfd;outline:none}textarea:focus{border-color:var(--teal);box-shadow:0 0 0 3px #35858e1b}
+.row{display:flex;gap:10px;flex-wrap:wrap;align-items:center}.actions{margin-top:13px}
+button{border:0;border-radius:7px;padding:11px 16px;font-weight:700;cursor:pointer;background:var(--teal);color:white}button.secondary{background:#e8f1f1;color:#225b61}button.dark{background:#263e43}button:disabled{opacity:.45;cursor:not-allowed}
+.hint{color:var(--muted);font-size:13px;margin:9px 0 0}.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}.stat{background:#f4f8f8;padding:14px;border-radius:8px}.stat b{display:block;font-size:23px}.stat span{color:var(--muted);font-size:12px}
+.status{padding:11px 13px;border-radius:8px;margin:10px 0;font-weight:700}.ok{background:#e8f6ef;color:var(--good)}.err{background:#fff0ee;color:var(--bad)}.warn{background:#fff7e8;color:var(--warn)}
+ul.results{padding-left:20px;margin:8px 0}ul.results li{margin:5px 0}.muted{color:var(--muted)}.hidden{display:none}
+.output{min-height:240px}.small{font-size:12px;color:var(--muted)}
+footer{text-align:center;color:var(--muted);padding:20px}
+@media(max-width:900px){.workspace{grid-template-columns:minmax(0,1fr) minmax(260px,.85fr);gap:14px}.panel{padding:16px}} 
+@media(max-width:700px){.workspace{grid-template-columns:1fr}.right-col{position:static}.stats{grid-template-columns:repeat(3,minmax(0,1fr))}.panel{padding:15px}textarea{min-height:250px}.top{padding:20px 0}}
+@media(max-width:420px){.stats{grid-template-columns:1fr}.row button{flex:1 1 calc(50% - 8px)}h1{font-size:25px}}
+</style>
+</head>
+<body>
+<header><div class="wrap top"><div class="brand">Free SEO Utility</div><h1>Schema Markup Compressor & Validator</h1><p class="sub">Minify JSON-LD, check JSON syntax, inspect common Schema.org structure issues, and compare the compressed output.</p></div></header>
+<main class="wrap">
+<div class="workspace">
+  <div class="left-col">
+    <section class="panel">
+      <label for="source">Paste your JSON-LD schema</label>
+      <textarea id="source" spellcheck="false" placeholder='Paste schema here, for example:
+{
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Example"
+}'></textarea>
+      <p class="hint">Paste the JSON object itself, or a full &lt;script type="application/ld+json"&gt; block.</p>
+      <div class="row actions">
+        <button id="run">Compress & Validate</button><button class="secondary" id="format">Format JSON</button><button class="secondary" id="sample">Load Example</button><button class="dark" id="clear">Clear</button>
+      </div>
+    </section>
+  </div>
+  <aside class="right-col">
+    <section class="panel">
+      <div class="row" style="justify-content:space-between;margin-bottom:10px"><label for="output" style="margin:0">HTML-Ready Compressed Schema</label><span class="small" id="outputLabel">No output yet</span></div>
+      <textarea id="output" class="output" spellcheck="false" readonly placeholder="Your compressed schema will appear here..."></textarea>
+      <div class="row actions"><button id="copy" disabled>Copy HTML Script</button><button class="secondary" id="download" disabled>Download JSON</button></div>
+    </section>
+  </aside>
+</div>
+<section class="panel">
+  <h2 style="margin:0 0 13px;font-size:20px">Validation results</h2>
+  <div id="status" class="status warn">Waiting for schema input.</div>
+  <ul id="issues" class="results muted"><li>Run validation to see results.</li></ul>
+  <div class="stats" style="margin-top:17px">
+    <div class="stat"><b id="before">—</b><span>Original size</span></div>
+    <div class="stat"><b id="after">—</b><span>Compressed size</span></div>
+    <div class="stat"><b id="saved">—</b><span>Space saved</span></div>
+  </div>
+</section>
+<section class="panel">
+  <h2 style="font-size:18px;margin:0 0 8px">What this validator checks</h2>
+  <ul class="results">
+    <li>Valid JSON syntax and exact parser error location.</li>
+    <li>Presence and format of <code>@context</code> and <code>@type</code>.</li>
+    <li>Common mistakes such as empty values and invalid context.</li>
+    <li>Whether compressed output can be parsed back into the same JSON data.</li>
+  </ul>
+  <p class="hint">This is a local basic validator, not Google's official Rich Results Test or a complete Schema.org vocabulary validator. Valid JSON-LD does not guarantee Google rich-result eligibility.</p>
+</section>
+</main>
+<footer>Schema Markup Compressor & Validator</footer>
+<script>
+const $=id=>document.getElementById(id);
+let compressed='';
+function extract(raw){
+  const s=raw.trim();
+  const match=s.match(/^<script\b[^>]*type=["']application\/ld\+json["'][^>]*>([\s\S]*?)<\/script>$/i);
+  return match?match[1].trim():s;
+}
+function size(bytes){return bytes<1024?bytes+' B':(bytes/1024).toFixed(2)+' KB'}
+function walk(value,path,issues,warnings){
+  if(Array.isArray(value)){value.forEach((v,i)=>walk(v,path+'['+i+']',issues,warnings));return}
+  if(value&&typeof value==='object'){
+    if(value['@context']!==undefined){
+      const c=value['@context'];
+      const valid=typeof c==='string'&&/^https?:\/\/schema\.org\/?$/i.test(c);
+      if(!valid && !(Array.isArray(c)&&c.some(x=>typeof x==='string'&&/schema\.org/i.test(x))))
+        issues.push(path+': @context should normally be "https://schema.org".');
+    }
+    if(value['@type']!==undefined){
+      const t=value['@type'];
+      if(!(typeof t==='string'&&t.trim())&&!(Array.isArray(t)&&t.length))
+        issues.push(path+': @type must be a non-empty string or array.');
+    }
+    for(const [k,v] of Object.entries(value)){
+      const p=path?path+'.'+k:k;
+      if(v===null)warnings.push(p+': value is null; check whether this property should be omitted.');
+      if(typeof v==='string'&&!v.trim())warnings.push(p+': value is an empty string.');
+      walk(v,p,issues,warnings);
+    }
+  }
+}
+function validate(){
+ const raw=$('source').value;
+ const text=extract(raw);
+ if(!text){$('status').className='status warn';$('status').textContent='Paste a schema first.';$('issues').innerHTML='';return}
+ let data;
+ try{data=JSON.parse(text)}catch(e){
+   const m=e.message.match(/position\s+(\d+)/i);let detail=e.message;
+   if(m){const pos=Number(m[1]);const before=text.slice(0,pos);const line=before.split('\n').length;const col=pos-(before.lastIndexOf('\n')+1)+1;detail+=` (line ${line}, column ${col})`;}
+   $('status').className='status err';$('status').textContent='Invalid JSON — compression stopped.';
+   $('issues').innerHTML='<li>'+escapeHtml(detail)+'</li>';
+   compressed='';$('output').value='';$('copy').disabled=true;$('download').disabled=true;
+   $('before').textContent=size(new Blob([text]).size);$('after').textContent='—';$('saved').textContent='—';$('outputLabel').textContent='Fix errors first';return;
+ }
+ const issues=[],warnings=[];
+ if(!data||typeof data!=='object')issues.push('Top-level JSON-LD should be an object or an array of objects.');
+ const roots=Array.isArray(data)?data:[data];
+ roots.forEach((item,i)=>{
+   if(!item||typeof item!=='object'||Array.isArray(item)){issues.push('Top-level item '+(i+1)+' must be an object.');return}
+   if(!item['@context'])issues.push('Top-level item '+(i+1)+' is missing @context.');
+   if(!item['@type']&&!item['@graph'])warnings.push('Top-level item '+(i+1)+' has no @type or @graph.');
+   walk(item,'',issues,warnings);
+ });
+ let minified='';
+ try{
+   minified=JSON.stringify(data);
+   const roundTrip=JSON.parse(minified);
+   if(JSON.stringify(roundTrip)!==JSON.stringify(data))issues.push('Compression round-trip comparison failed.');
+   compressed='<script type="application/ld+json">'+minified+'<'+'/script>';
+ }catch(e){issues.push('Could not safely compress this schema: '+e.message)}
+ $('output').value=compressed;
+ $('before').textContent=size(new Blob([text]).size);
+ $('after').textContent=size(new Blob([compressed]).size);
+ const saved= text.length?Math.max(0,(1-compressed.length/text.length)*100):0;
+ $('saved').textContent=saved.toFixed(1)+'%';
+ $('outputLabel').textContent='HTML script tags included';
+ $('copy').disabled=false;$('download').disabled=false;
+ if(issues.length){$('status').className='status err';$('status').textContent='JSON parsed, but structural checks found issues.'}
+ else if(warnings.length){$('status').className='status warn';$('status').textContent='JSON is valid. Review the warnings below.'}
+ else{$('status').className='status ok';$('status').textContent='JSON syntax and basic structural checks passed.'}
+ const all=[...issues.map(x=>'ERROR: '+x),...warnings.map(x=>'WARNING: '+x)];
+ if(!all.length)all.push('No issues found by these basic checks. Test the schema with Google Rich Results Test before publishing.');
+ $('issues').innerHTML=all.map(x=>'<li>'+escapeHtml(x)+'</li>').join('');
+}
+function escapeHtml(s){return String(s).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+$('run').addEventListener('click',validate);
+$('format').addEventListener('click',()=>{
+ try{const data=JSON.parse(extract($('source').value));$('source').value=JSON.stringify(data,null,2);validate()}
+ catch(e){validate()}
+});
+$('sample').addEventListener('click',()=>{
+ $('source').value=JSON.stringify({"@context":"https://schema.org","@type":"Organization","name":"Example Website","url":"https://example.com","logo":"https://example.com/logo.png"},null,2);validate();
+});
+$('clear').addEventListener('click',()=>{$('source').value='';$('output').value='';compressed='';$('status').className='status warn';$('status').textContent='Waiting for schema input.';$('issues').innerHTML='<li>Run validation to see results.</li>';$('before').textContent=$('after').textContent=$('saved').textContent='—';$('outputLabel').textContent='No output yet';$('copy').disabled=$('download').disabled=true});
+$('copy').addEventListener('click',async()=>{if(!compressed)return;try{if(navigator.clipboard&&window.isSecureContext){await navigator.clipboard.writeText(compressed)}else{const temp=document.createElement('textarea');temp.value=compressed;temp.style.position='fixed';temp.style.opacity='0';document.body.appendChild(temp);temp.select();const ok=document.execCommand('copy');temp.remove();if(!ok)throw new Error('Copy unavailable')} $('copy').textContent='Copied!';setTimeout(()=>$('copy').textContent='Copy HTML Script',1500)}catch(e){$('copy').textContent='Select output to copy';$('output').focus();$('output').select()}});
+$('download').addEventListener('click',()=>{if(!compressed)return;const blob=new Blob([compressed],{type:'text/html'});const a=document.createElement('a');a.href=URL.createObjectURL(blob);a.download='compressed-schema.html';a.click();URL.revokeObjectURL(a.href)});
+</script>
+</body></html>
